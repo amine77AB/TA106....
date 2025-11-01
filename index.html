@@ -1,0 +1,1101 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Présentation Interactive : Les Lipides | OFPPT</title>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" integrity="sha512-dLxUelApnYxpLt6K2iomGngnQfsFeD7b6LVhscQWXJxFEOPNEFmJagNmrjGQAiIIbzxN86VkMQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <style>
+        /* * =========================================
+         * FEUILLE DE STYLE PRINCIPALE
+         * =========================================
+        */
+        :root {
+            --font-main: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            --color-primary: #007BFF; /* Bleu OFPPT (approximatif) */
+            --color-primary-dark: #0056b3;
+            --color-secondary: #00A99D; /* Vert OFPPT (approximatif) */
+            --color-text: #333;
+            --color-bg: #f4f7f6;
+            --color-bg-slide: #ffffff;
+            --color-bg-header: #ffffff;
+            --color-border: #e0e0e0;
+            --shadow-sm: 0 2px 4px rgba(0,0,0,0.05);
+            --shadow-md: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        /* --- Réinitialisation et Base --- */
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden; /* Empêche le défilement global */
+            font-family: var(--font-main);
+            color: var(--color-text);
+            background-color: var(--color-bg);
+            font-size: 16px;
+        }
+
+        /* --- Structure Principale (Grid) --- */
+        .presentation-wrapper {
+            display: grid;
+            grid-template-columns: 240px 1fr; /* Sidebar | Contenu Principal */
+            grid-template-rows: 60px 1fr 50px; /* Header | Corps | Footer */
+            grid-template-areas:
+                "header header"
+                "sidebar main"
+                "sidebar footer";
+            height: 100vh;
+        }
+
+        /* --- 1. Header (Logo) --- */
+        .header {
+            grid-area: header;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 20px;
+            background-color: var(--color-bg-header);
+            border-bottom: 2px solid var(--color-border);
+            box-shadow: var(--shadow-sm);
+            z-index: 100;
+        }
+        .header img {
+            height: 40px;
+            object-fit: contain;
+        }
+
+        /* --- 2. Sidebar (Navigation) --- */
+        .sidebar {
+            grid-area: sidebar;
+            background-color: var(--color-bg-header);
+            border-right: 2px solid var(--color-border);
+            padding: 15px;
+            overflow-y: auto;
+            z-index: 50;
+        }
+        .sidebar-nav-title {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #777;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+            padding-bottom: 5px;
+            border-bottom: 1px solid var(--color-border);
+        }
+        .sidebar-nav {
+            list-style: none;
+        }
+        .sidebar-nav-item button {
+            display: flex;
+            align-items: center;
+            width: 100%;
+            padding: 10px 8px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: var(--color-text);
+            background: none;
+            border: none;
+            border-radius: 6px;
+            text-align: left;
+            cursor: pointer;
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
+        .sidebar-nav-item .nav-index {
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: var(--color-primary);
+            margin-right: 10px;
+            min-width: 20px;
+            text-align: right;
+        }
+        .sidebar-nav-item button:hover {
+            background-color: #f0f0f0;
+        }
+        .sidebar-nav-item.active button {
+            background-color: var(--color-primary);
+            color: white;
+        }
+        .sidebar-nav-item.active .nav-index {
+            color: white;
+        }
+
+        /* --- 3. Main (Contenu + 3D) --- */
+        .main-content {
+            grid-area: main;
+            display: grid;
+            grid-template-columns: 1fr 40%; /* Contenu | Vue 3D */
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* --- 3a. Conteneur des Diapositives --- */
+        .slide-container {
+            width: 100%;
+            height: 100%;
+            overflow-y: auto;
+            padding: 30px;
+            position: relative;
+        }
+        
+        .slide {
+            display: none; /* Caché par défaut */
+            opacity: 0;
+            transform: translateY(15px);
+            transition: opacity 0.4s ease-out, transform 0.4s ease-out;
+            visibility: hidden;
+        }
+        .slide.active {
+            display: block;
+            opacity: 1;
+            transform: translateY(0);
+            visibility: visible;
+        }
+        
+        /* Contenu des diapositives */
+        .slide h1 {
+            font-size: 2.5rem;
+            color: var(--color-primary);
+            margin-bottom: 20px;
+            border-bottom: 3px solid var(--color-primary-dark);
+            padding-bottom: 10px;
+        }
+        .slide h2 {
+            font-size: 1.8rem;
+            color: var(--color-secondary);
+            margin-bottom: 15px;
+            margin-top: 25px;
+        }
+        .slide p {
+            font-size: 1.1rem;
+            line-height: 1.7;
+            margin-bottom: 15px;
+            max-width: 70ch; /* Limite la largeur des lignes pour la lisibilité */
+        }
+        .slide ul {
+            margin-left: 20px;
+            margin-bottom: 15px;
+        }
+        .slide li {
+            font-size: 1.05rem;
+            line-height: 1.6;
+            margin-bottom: 10px;
+            padding-left: 10px;
+            opacity: 0;
+            transform: translateX(-10px);
+            animation: fadeIn 0.5s forwards;
+        }
+
+        /* Animation des points clés */
+        .slide.active li:nth-child(1) { animation-delay: 0.2s; }
+        .slide.active li:nth-child(2) { animation-delay: 0.4s; }
+        .slide.active li:nth-child(3) { animation-delay: 0.6s; }
+        .slide.active li:nth-child(4) { animation-delay: 0.8s; }
+
+        @keyframes fadeIn {
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .slide-image {
+            width: 100%;
+            max-width: 500px;
+            height: auto;
+            border-radius: 8px;
+            box-shadow: var(--shadow-md);
+            margin-top: 15px;
+            border: 1px solid var(--color-border);
+        }
+
+        /* --- 3b. Conteneur 3D --- */
+        .three-container {
+            width: 100%;
+            height: 100%;
+            background-color: #e9ecef;
+            border-left: 2px solid var(--color-border);
+            position: relative; /* Pour le tooltip */
+        }
+        #three-canvas {
+            width: 100%;
+            height: 100%;
+            cursor: grab;
+        }
+        #three-canvas:active {
+            cursor: grabbing;
+        }
+        
+        /* Message d'info pour la 3D */
+        #three-info {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            right: 10px;
+            padding: 10px;
+            background-color: rgba(0, 0, 0, 0.6);
+            color: white;
+            border-radius: 5px;
+            font-size: 0.9rem;
+            text-align: center;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            pointer-events: none;
+            z-index: 10;
+        }
+        .three-container:hover #three-info {
+            opacity: 1;
+        }
+
+        /* Tooltip pour les annotations 3D */
+        #three-tooltip {
+            position: absolute;
+            display: none;
+            padding: 8px 12px;
+            background-color: var(--color-primary-dark);
+            color: white;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            pointer-events: none;
+            z-index: 200;
+            box-shadow: var(--shadow-md);
+        }
+
+        /* --- 4. Footer (Contrôles) --- */
+        .footer {
+            grid-area: footer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            background-color: var(--color-bg-header);
+            border-top: 2px solid var(--color-border);
+            z-index: 50;
+        }
+        
+        .footer-controls button, .print-btn {
+            background-color: var(--color-primary);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            font-size: 1rem;
+            font-weight: 600;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .footer-controls button:hover, .print-btn:hover {
+            background-color: var(--color-primary-dark);
+        }
+        .footer-controls button:disabled {
+            background-color: #aaa;
+            cursor: not-allowed;
+        }
+        
+        #slide-counter {
+            font-size: 1rem;
+            font-weight: 600;
+            color: #555;
+        }
+
+        /* --- Quiz --- */
+        .quiz-container {
+            border: 1px solid var(--color-border);
+            border-radius: 8px;
+            padding: 20px;
+            background-color: #fafafa;
+        }
+        .quiz-question {
+            font-weight: 600;
+            font-size: 1.1rem;
+            margin-bottom: 15px;
+        }
+        .quiz-options label {
+            display: block;
+            margin-bottom: 10px;
+            padding: 10px;
+            border-radius: 5px;
+            background-color: white;
+            border: 1px solid var(--color-border);
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+        }
+        .quiz-options label:hover {
+            background-color: #f0f5ff;
+        }
+        .quiz-options input {
+            margin-right: 10px;
+        }
+        .quiz-feedback {
+            margin-top: 15px;
+            padding: 10px;
+            border-radius: 5px;
+            display: none;
+        }
+        .quiz-feedback.correct {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .quiz-feedback.incorrect {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        /* * =========================================
+         * RESPONSIVE (Mobile)
+         * =========================================
+        */
+        @media (max-width: 1024px) {
+            .presentation-wrapper {
+                grid-template-columns: 1fr; /* Une seule colonne */
+                grid-template-rows: 60px 1fr 50px; /* Header | Main | Footer */
+                grid-template-areas:
+                    "header"
+                    "main"
+                    "footer";
+                height: 100vh; /* Correction pour Safari/Chrome mobile */
+                height: -webkit-fill-available;
+            }
+            
+            .sidebar {
+                display: none; /* Sidebar cachée sur mobile */
+            }
+            
+            .main-content {
+                grid-template-columns: 1fr; /* Le contenu prend toute la place */
+                overflow-y: auto; /* Permet au contenu principal de défiler */
+            }
+
+            .slide-container {
+                padding: 20px;
+                overflow-y: visible;
+            }
+
+            .three-container {
+                /* La vue 3D est maintenant un bloc dans le flux de la diapo */
+                grid-row: 2; /* S'affiche après le texte */
+                min-height: 300px; /* Hauteur fixe pour la 3D */
+                border-left: none;
+                border-top: 2px solid var(--color-border);
+            }
+            
+            /* Cache la vue 3D si elle n'est pas active */
+            .three-container:not(.active) {
+                display: none;
+            }
+
+            .slide {
+                min-height: auto;
+            }
+            .slide h1 { font-size: 2rem; }
+            .slide h2 { font-size: 1.5rem; }
+            .slide p { font-size: 1rem; }
+            
+            .footer-controls {
+                display: flex;
+                flex-grow: 1;
+                justify-content: space-between;
+            }
+            #slide-counter {
+                display: none; /* Cache le compteur sur petit écran */
+            }
+            .print-btn {
+                margin-left: 20px;
+            }
+        }
+        
+        /* * =========================================
+         * STYLES D'IMPRESSION (PDF)
+         * =========================================
+        */
+        @media print {
+            body, html {
+                overflow: visible;
+                height: auto;
+                background-color: white;
+                font-size: 11pt; /* Taille adaptée à l'impression */
+            }
+
+            /* Cacher tous les éléments UI non pertinents */
+            .header, .sidebar, .footer, .three-container {
+                display: none !important;
+            }
+
+            .presentation-wrapper {
+                display: block; /* Supprime la grille */
+                height: auto;
+            }
+            
+            .main-content {
+                display: block;
+            }
+
+            .slide-container {
+                overflow: visible;
+                height: auto;
+                padding: 0;
+            }
+
+            .slide {
+                display: block !important; /* Afficher TOUTES les slides */
+                opacity: 1 !important;
+                transform: none !important;
+                visibility: visible !important;
+                page-break-after: always; /* Chaque slide sur une nouvelle page */
+                padding: 1cm;
+                box-shadow: none;
+                border: none;
+            }
+            .slide:last-child {
+                page-break-after: auto;
+            }
+            
+            .slide-image {
+                max-width: 70%;
+                box-shadow: none;
+                border: 1px solid #ccc;
+            }
+            
+            .slide ul, .slide li {
+                animation: none; /* Désactive les animations */
+                opacity: 1;
+                transform: none;
+            }
+
+            /* Cacher le quiz pour l'impression */
+            .quiz-container {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="presentation-wrapper">
+
+        <header class="header">
+            <img src="assets/images/ofppt-logo.png" alt="Logo OFPPT">
+        </header>
+
+        <nav class="sidebar" aria-label="Navigation des diapositives">
+            <div class="sidebar-nav-title">Plan du Cours</div>
+            <ul class="sidebar-nav" id="sidebar-navigation">
+                </ul>
+        </nav>
+
+        <div class="main-content">
+            
+            <main class="slide-container" id="slide-container" aria-live="polite">
+                
+                <section class="slide" id="slide-1" data-title="Introduction" data-model="none">
+                    <h1>Module: Biochimie - Les Lipides</h1>
+                    <p>Bienvenue dans ce module sur les lipides. Souvent diabolisés, les lipides sont pourtant des molécules essentielles au bon fonctionnement de notre organisme. Ils constituent une famille hétérogène de molécules organiques, avec comme point commun leur <strong>insolubilité dans l'eau</strong> (hydrophobie).</p>
+                    <ul>
+                        <li><strong>Définition :</strong> Molécules organiques insolubles dans l'eau (hydrophobes) mais solubles dans les solvants organiques (ex: éther, chloroforme).</li>
+                        <li><strong>Composition :</strong> Principalement composés de Carbone (C), d'Hydrogène (H) et d'Oxygène (O), parfois avec du Phosphore (P) ou de l'Azote (N).</li>
+                        <li><strong>Importance :</strong> Ils jouent des rôles cruciaux dans la structure des cellules, le stockage d'énergie et la signalisation cellulaire.</li>
+                    </ul>
+                </section>
+
+                <section class="slide" id="slide-2" data-title="Classification" data-model="none">
+                    <h1>Classification des Lipides</h1>
+                    <p>Les lipides sont classés en deux grands groupes : les lipides simples (qui ne contiennent que C, H, O) et les lipides complexes (qui contiennent d'autres atomes). On les classe aussi selon la présence d'acides gras (saponifiables) ou non (insaponifiables).</p>
+                    <ul>
+                        <li><strong>Lipides Saponifiables (avec Acides Gras) :</strong>
+                            <ul>
+                                <li><strong>Acides Gras :</strong> Les briques de base.</li>
+                                <li><strong>Triglycérides :</strong> Stockage d'énergie (graisses, huiles).</li>
+                                <li><strong>Phospholipides :</strong> Composants des membranes.</li>
+                            </ul>
+                        </li>
+                        <li><strong>Lipides Insaponifiables (sans Acides Gras) :</strong>
+                            <ul>
+                                <li><strong>Stérols :</strong> Ex: Cholestérol, Vitamine D.</li>
+                                <li><strong>Hormones Stéroïdes :</strong> Ex: Testostérone, Œstrogène.</li>
+                            </ul>
+                        </li>
+                    </ul>
+                    <img src="assets/images/classification.png" alt="Arbre de classification des lipides" class="slide-image">
+                </section>
+
+                <section class="slide" id="slide-3" data-title="Acides Gras" data-model="acide-gras">
+                    <h1>Les Acides Gras (AG)</h1>
+                    <p>Les acides gras sont les "briques" fondamentales de la plupart des lipides. Ce sont de longues chaînes d'atomes de carbone (chaîne hydrocarbonée) terminées par une fonction acide carboxylique (-COOH). La vue 3D montre un exemple d'acide gras.</p>
+                    <ul>
+                        <li><strong>Structure :</strong> Une "tête" hydrophile (qui aime l'eau) et une longue "queue" hydrophobe (qui fuit l'eau). On dit qu'ils sont <strong>amphiphiles</strong>.</li>
+                        <li><strong>Saturés :</strong> Aucune double liaison dans la queue (ex: beurre, graisse animale). La chaîne est droite et rigide.</li>
+                        <li><strong>Insaturés :</strong> Une ou plusieurs doubles liaisons (ex: huile d'olive). La chaîne présente un "coude", la rendant plus fluide.</li>
+                    </ul>
+                    <p><strong>Interagissez avec le modèle 3D :</strong> Cliquez-glissez pour tourner, zoomez, et survolez les parties pour voir les annotations.</p>
+                </section>
+
+                <section class="slide" id="slide-4" data-title="Triglycérides" data-model="triglyceride">
+<h1>Les Triglycérides (TG)</h1>
+                    <p>Les triglycérides sont la principale forme de **stockage d'énergie** du corps. C'est ce qu'on appelle communément la "graisse". Ils sont formés d'une molécule de glycérol liée à trois molécules d'acides gras.</p>
+                    <ul>
+                        <li><strong>Structure :</strong> 1 Glycérol + 3 Acides Gras.</li>
+                        <li><strong>Fonction :</strong> Réserve énergétique massive (9 kcal/g), isolation thermique (protège du froid) et protection mécanique des organes.</li>
+                        <li><strong>État :</strong> Solides (graisses, riches en AG saturés) ou liquides (huiles, riches en AG insaturés) à température ambiante.</li>
+                    </ul>
+                    <p><strong>Modèle 3D :</strong> Observez comment les trois chaînes d'acides gras sont estérifiées sur la "colonne vertébrale" de glycérol.</p>
+                </section>
+
+                <section class="slide" id="slide-5" data-title="Phospholipides" data-model="membrane">
+                    <h1>Les Phospholipides</h1>
+                    <p>Les phospholipides sont les architectes de toutes les membranes cellulaires. Leur structure unique leur permet de former la fameuse **bicouche lipidique**, la barrière qui délimite nos cellules.</p>
+                    <ul>
+                        <li><strong>Structure :</strong> 1 Glycérol + 2 Acides Gras + 1 groupement Phosphate (P).</li>
+                        <li><strong>Caractère Amphiphile :</strong> Ils ont une "tête" polaire (hydrophile, le phosphate) et deux "queues" apolaires (hydrophobes, les AG).</li>
+                        <li><strong>Bicouche :</strong> En milieu aqueux (comme le corps), ils s'auto-assemblent : les têtes vers l'eau et les queues cachées au milieu, formant une membrane imperméable.</li>
+                    </ul>
+                    <p><strong>Modèle 3D :</strong> La vue montre un fragment de cette bicouche membranaire, illustrant l'agencement des phospholipides.</p>
+                </section>
+                
+                <section class="slide" id="slide-6" data-title="Stérols (Cholestérol)" data-model="none">
+                    <h1>Les Stérols (Ex: Cholestérol)</h1>
+                    <p>Le cholestérol est le stérol le plus connu. Il appartient aux lipides insaponifiables. Sa structure est très différente des acides gras : elle est basée sur un noyau polycyclique rigide. 
+
+[Image of cholesterol chemical structure]
+</p>
+                    <ul>
+                        <li><strong>Structure :</strong> Noyau à 4 cycles de carbone (stérane).</li>
+                        <li><strong>Rôle Structural :</strong> Il s'insère dans les membranes cellulaires (aux côtés des phospholipides) pour en réguler la **fluidité** et la perméabilité.</li>
+                        <li><strong>Rôle de Précurseur :</strong> Il est indispensable à la synthèse des hormones stéroïdes (testostérone, œstrogène), de la vitamine D et des acides biliaires (pour la digestion).</li>
+                    </ul>
+                </section>
+
+                <section class="slide" id="slide-7" data-title="Fonctions Biologiques" data-model="none">
+                    <h1>Résumé des Fonctions Biologiques</h1>
+                    <p>Les lipides ne servent pas uniquement à stocker de l'énergie. Leurs rôles sont multiples et vitaux pour l'organisme.</p>
+                    <ul>
+                        <li><strong>Rôle Énergétique :</strong> Stockage (Triglycérides) et libération d'énergie. C'est la réserve la plus importante du corps.</li>
+                        <li><strong>Rôle Structural :</strong> Construction et maintien des membranes cellulaires (Phospholipides, Cholestérol).</li>
+                        <li><strong>Rôle Fonctionnel (Messagers) :</strong> Précurseurs d'hormones (Stéroïdes) et de médiateurs chimiques (prostaglandines).</li>
+                        <li><strong>Rôle d'Isolation & Protection :</strong> Isolation thermique (tissu adipeux sous-cutané) et protection mécanique des organes.</li>
+                        <li><strong>Rôle de Transport :</strong> Transport des vitamines liposolubles (A, D, E, K).</li>
+                    </ul>
+                </section>
+                
+                <section class="slide" id="slide-8" data-title="Digestion & Absorption" data-model="none">
+                    <h1>Digestion et Absorption</h1>
+                    <p>Les lipides (hydrophobes) posent un défi pour la digestion, qui se fait en milieu aqueux (eau). La digestion nécessite une étape clé : l'<strong>émulsification</strong> par la bile.</p>
+                    <ul>
+                        <li><strong>1. Émulsification (Intestin grêle) :</strong> Les sels biliaires (produits par le foie) agissent comme du savon : ils dispersent les grosses gouttes de graisse en micro-gouttelettes.</li>
+                        <li><strong>2. Hydrolyse (Digestion chimique) :</strong> Les enzymes (lipases) pancréatiques découpent les triglycérides en molécules plus petites (acides gras, monoglycérides).</li>
+                        <li><strong>3. Absorption :</strong> Ces petites molécules forment des "micelles" (grâce à la bile) qui sont absorbées par les cellules de l'intestin (entérocytes).</li>
+                    </ul>
+                    <img src="assets/images/digestion.png" alt="Schéma de la digestion et absorption des lipides" class="slide-image">
+                </section>
+                
+                <section class="slide" id="slide-9" data-title="Sources Alimentaires" data-model="none">
+                    <h1>Sources Alimentaires</h1>
+                    <p>Une alimentation équilibrée nécessite un apport en lipides, mais il est crucial de distinguer les "bonnes" des "mauvaises" graisses, basées sur le type d'acides gras qu'elles contiennent.</p>
+                    <ul>
+                        <li><strong>AG Saturés ("Mauvaises graisses") :</strong> À consommer avec modération. On les trouve dans les viandes rouges, la charcuterie, le beurre, le fromage, l'huile de palme.</li>
+                        <li><strong>AG Insaturés ("Bonnes graisses") :</strong>
+                            <ul>
+                                <li><strong>Mono-insaturés (Oméga-9) :</strong> Huile d'olive, avocat, amandes.</li>
+                                <li><strong>Poly-insaturés (Oméga-3 & 6) :</strong> Poissons gras (saumon, sardine), huile de lin, noix.</li>
+                            </ul>
+                        </li>
+                        <li><strong>Cholestérol :</strong> Présent dans les produits animaux (jaune d'œuf, abats, fruits de mer).</li>
+                    </ul>
+                    <img src="assets/images/aliments.png" alt="Exemples de sources alimentaires de lipides" class="slide-image">
+                </section>
+
+                <section class="slide" id="slide-10" data-title="Métabolisme" data-model="none">
+                    <h1>Métabolisme des Lipides</h1>
+                    <p>Le corps peut stocker les lipides (lipogenèse) ou les "brûler" pour produire de l'énergie (lipolyse et bêta-oxydation).</p>
+                    <ul>
+                        <li><strong>Lipogenèse (Stockage) :</strong> Quand l'apport énergétique (surtout en sucres) est excessif, le foie transforme le glucose en acides gras, qui sont ensuite stockés sous forme de triglycérides dans le tissu adipeux.</li>
+                        <li><strong>Lipolyse (Déstockage) :</strong> En cas de besoin d'énergie (jeûne, effort), les triglycérides sont hydrolysés en acides gras.</li>
+                        <li><strong>Bêta-oxydation (Production d'énergie) :</strong> Les acides gras sont "brûlés" dans les mitochondries pour produire une grande quantité d'ATP (énergie).</li>
+                    </ul>
+                    <img src="assets/images/metabolisme.png" alt="Schéma simplifié du métabolisme des lipides" class="slide-image">
+                </section>
+                
+                <section class="slide" id="slide-11" data-title="Rôle Clinique" data-model="none">
+                    <h1>Rôle Clinique et Pathologies</h1>
+                    <p>Un déséquilibre du métabolisme des lipides est à l'origine de nombreuses pathologies, notamment cardiovasculaires. Le bilan lipidique (prise de sang) surveille ces taux.</p>
+                    <ul>
+                        <li><strong>Dyslipidémie :</strong> Anomalie des taux de lipides sanguins.</li>
+                        <li><strong>Hypercholestérolémie :</strong> Un excès de "mauvais cholestérol" (LDL) favorise la formation de **plaques d'athérome** dans les artères (athérosclérose), augmentant le risque d'infarctus et d'AVC.</li>
+                        <li><strong>"Bon" et "Mauvais" Cholestérol :</strong>
+                            <ul>
+                                <li><strong>LDL (Low-Density Lipoprotein) :</strong> Le "mauvais", transporte le cholestérol vers les artères.</li>
+                                <li><strong>HDL (High-Density Lipoprotein) :</strong> Le "bon", récupère le cholestérol en excès et le ramène au foie pour être éliminé.</li>
+                            </ul>
+                        </li>
+                    </ul>
+                    <img src="assets/images/clinique.png" alt="Schéma de l'athérosclérose" class="slide-image">
+                </section>
+                
+                <section class="slide" id="slide-12" data-title="Quiz & Résumé" data-model="none">
+                    <h1>Résumé et Quiz</h1>
+                    <p>Testons vos connaissances ! Les lipides sont des molécules hydrophobes essentielles, jouant un rôle de stockage d'énergie (TG), de structure (PL, Cholestérol) et de messager (Hormones).</p>
+                    
+                    <div class="quiz-container">
+                        <div id="quiz-q1">
+                            <p class="quiz-question">1. Quelle molécule est le principal composant des membranes cellulaires ?</p>
+                            <div class="quiz-options">
+                                <label><input type="radio" name="q1" value="a"> A) Triglycéride</label>
+                                <label><input type="radio" name="q1" value="b"> B) Phospholipide</label>
+                                <label><input type="radio" name="q1" value="c"> C) Acide gras saturé</label>
+                            </div>
+                            <div class="quiz-feedback" id="feedback-q1"></div>
+                        </div>
+
+                        <hr style="margin: 20px 0; border: 1px solid var(--color-border);">
+                        
+                        <div id="quiz-q2">
+                            <p class="quiz-question">2. Quelle est la principale fonction des Triglycérides ?</p>
+                            <div class="quiz-options">
+                                <label><input type="radio" name="q2" value="a"> A) Stockage de l'énergie</label>
+                                <label><input type="radio" name="q2" value="b"> B) Fluidité de la membrane</label>
+                                <label><input type="radio" name="q2" value="c"> C) Transport des vitamines</label>
+                            </div>
+                            <div class="quiz-feedback" id="feedback-q2"></div>
+                        </div>
+
+                        <hr style="margin: 20px 0; border: 1px solid var(--color-border);">
+                        
+                        <div id="quiz-q3">
+                            <p class="quiz-question">3. Un acide gras "insaturé" possède...</p>
+                            <div class="quiz-options">
+                                <label><input type="radio" name="q3" value="a"> A) Aucune double liaison</label>
+                                <label><input type="radio" name="q3" value="b"> B) Un groupement phosphate</label>
+                                <label><input type="radio" name="q3" value="c"> C) Une ou plusieurs doubles liaisons</label>
+                            </div>
+                            <div class="quiz-feedback" id="feedback-q3"></div>
+                        </div>
+                    </div>
+                </section>
+
+            </main>
+
+            <aside class="three-container" id="three-container">
+                <div id="three-canvas"></div>
+                <div id="three-info">Cliquez-glissez pour tourner | Molette pour zoomer | Survolez pour infos</div>
+                <div id="three-tooltip"></div>
+            </aside>
+        </div>
+
+        <footer class="footer">
+            <button class="print-btn" id="print-button" title="Imprimer ou Exporter en PDF">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M14.5 10a.5.5 0 0 0 0 1h-13a.5.5 0 0 0 0-1h13zM14 7a.5.5 0 0 0 0-1H2a.5.5 0 0 0 0 1h12zM13 4a.5.5 0 0 0 0-1H3a.5.5 0 0 0 0 1h10z"/><path d="M5 1a2 2 0 0 0-2 2v2H2a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h1v1a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-1h1a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-1V3a2 2 0 0 0-2-2H5zM4 3a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2H4V3zm1 5a2 2 0 0 0-2 2v1H2a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-1v-1a2 2 0 0 0-2-2H5zm7 2v3a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1z"/></svg>
+                <span>Exporter PDF</span>
+            </button>
+            <span id="slide-counter">Slide 1 / 12</span>
+            <div class="footer-controls">
+                <button id="prev-btn" title="Diapositive précédente (←)">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M11.354 1.646a.5.5 0 0 1 0 .708L5.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0z"/></svg>
+                    Précédent
+                </button>
+                <button id="next-btn" title="Diapositive suivante (→)">
+                    Suivant
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708z"/></svg>
+                </button>
+            </div>
+        </footer>
+
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+
+            /* * =========================================
+             * SECTION A : GESTION DES DIAPOSITIVES
+             * =========================================
+            */
+            let currentSlideIndex = 0;
+            const slides = document.querySelectorAll('.slide');
+            const totalSlides = slides.length;
+            const sidebarNav = document.getElementById('sidebar-navigation');
+            const slideCounter = document.getElementById('slide-counter');
+            const prevBtn = document.getElementById('prev-btn');
+            const nextBtn = document.getElementById('next-btn');
+            const printBtn = document.getElementById('print-button');
+            const threeContainer = document.getElementById('three-container');
+
+            function initPresentation() {
+                slides.forEach((slide, index) => {
+                    // 1. Créer la navigation latérale
+                    const title = slide.dataset.title || `Diapositive ${index + 1}`;
+                    const li = document.createElement('li');
+                    li.className = 'sidebar-nav-item';
+                    li.innerHTML = `<button data-index="${index}">
+                                        <span class="nav-index">${index + 1}</span>
+                                        <span class="nav-title">${title}</span>
+                                    </button>`;
+                    li.querySelector('button').addEventListener('click', () => goToSlide(index));
+                    sidebarNav.appendChild(li);
+                });
+                
+                // 2. Initialiser les écouteurs d'événements
+                prevBtn.addEventListener('click', showPrevSlide);
+                nextBtn.addEventListener('click', showNextSlide);
+                printBtn.addEventListener('click', exportToPDF);
+
+                // 3. Navigation clavier
+                document.addEventListener('keydown', (e) => {
+                    if (e.key === 'ArrowRight') showNextSlide();
+                    if (e.key === 'ArrowLeft') showPrevSlide();
+                });
+
+                // 4. Initialiser le Quiz
+                initQuiz();
+
+                // 5. Initialiser la 3D
+                initThree();
+                
+                // 6. Afficher la première slide
+                goToSlide(0);
+            }
+
+            function goToSlide(index) {
+                if (index < 0 || index >= totalSlides) return;
+
+                // 1. Mettre à jour l'index
+                currentSlideIndex = index;
+                
+                // 2. Gérer l'affichage des slides
+                slides.forEach((slide, i) => {
+                    if (i === index) {
+                        slide.classList.add('active');
+                    } else {
+                        slide.classList.remove('active');
+                    }
+                });
+
+                // 3. Mettre à jour la sidebar
+                document.querySelectorAll('.sidebar-nav-item').forEach((item, i) => {
+                    item.classList.toggle('active', i === index);
+                });
+
+                // 4. Mettre à jour les boutons
+                prevBtn.disabled = (index === 0);
+                nextBtn.disabled = (index === totalSlides - 1);
+                
+                // 5. Mettre à jour le compteur
+                slideCounter.textContent = `Slide ${index + 1} / ${totalSlides}`;
+                
+                // 6. Mettre à jour la scène 3D
+                const modelName = slides[index].dataset.model || 'none';
+                updateThreeScene(modelName);
+            }
+
+            function showPrevSlide() {
+                goToSlide(currentSlideIndex - 1);
+            }
+
+            function showNextSlide() {
+                goToSlide(currentSlideIndex + 1);
+            }
+            
+            function exportToPDF() {
+                // Utilise la fonctionnalité d'impression du navigateur
+                // Le style @media print s'occupera de la mise en page
+                alert("Pour exporter en PDF, choisissez 'Enregistrer au format PDF' ou 'Save as PDF' dans la fenêtre d'impression.");
+                window.print();
+            }
+
+            /* * =========================================
+             * SECTION B : GESTION DU QUIZ
+             * =========================================
+            */
+            function initQuiz() {
+                const correctAnswers = { q1: 'b', q2: 'a', q3: 'c' };
+                
+                const quizChecks = [
+                    { name: 'q1', feedbackEl: 'feedback-q1', correct: 'b', text: "Correct ! Les phospholipides forment la bicouche membranaire." },
+                    { name: 'q2', feedbackEl: 'feedback-q2', correct: 'a', text: "Correct ! Les triglycérides sont notre principale réserve d'énergie." },
+                    { name: 'q3', feedbackEl: 'feedback-q3', correct: 'c', text: "Correct ! Les doubles liaisons créent des 'coudes' dans la chaîne." }
+                ];
+
+                quizChecks.forEach(q => {
+                    const radios = document.querySelectorAll(`input[name="${q.name}"]`);
+                    const feedback = document.getElementById(q.feedbackEl);
+                    
+                    radios.forEach(radio => {
+                        radio.addEventListener('change', () => {
+                            if (radio.value === q.correct) {
+                                feedback.textContent = q.text;
+                                feedback.className = 'quiz-feedback correct';
+                            } else {
+                                feedback.textContent = "Incorrect. Essayez encore !";
+                                feedback.className = 'quiz-feedback incorrect';
+                            }
+                            feedback.style.display = 'block';
+                        });
+                    });
+                });
+            }
+
+            /* * =========================================
+             * SECTION C : GESTION DE LA 3D (THREE.JS)
+             * =========================================
+            */
+            let scene, camera, renderer, controls, raycaster, mouse, currentModel, tooltip;
+            const interactiveObjects = []; // Pour stocker les objets cliquables/survolables
+            const canvasContainer = document.getElementById('three-container');
+            
+            function initThree() {
+                // 1. Scène
+                scene = new THREE.Scene();
+                scene.background = new THREE.Color(0xe9ecef);
+
+                // 2. Caméra
+                const aspect = canvasContainer.clientWidth / canvasContainer.clientHeight;
+                camera = new THREE.PerspectiveCamera(60, aspect, 0.1, 1000);
+                camera.position.set(5, 5, 10);
+
+                // 3. Lumières
+                const ambientLight = new THREE.AmbientLight(0xffffff, 0.7);
+                scene.add(ambientLight);
+                const dirLight = new THREE.DirectionalLight(0xffffff, 1);
+                dirLight.position.set(5, 10, 7.5);
+                scene.add(dirLight);
+
+                // 4. Moteur de Rendu
+                renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+                renderer.setSize(canvasContainer.clientWidth, canvasContainer.clientHeight);
+                renderer.setPixelRatio(window.devicePixelRatio);
+                document.getElementById('three-canvas').appendChild(renderer.domElement);
+
+                // 5. Contrôles
+                controls = new THREE.OrbitControls(camera, renderer.domElement);
+                controls.enableDamping = true;
+                controls.dampingFactor = 0.05;
+                controls.target.set(0, 0, 0);
+
+                // 6. Annotations (Raycaster)
+                raycaster = new THREE.Raycaster();
+                mouse = new THREE.Vector2();
+                tooltip = document.getElementById('three-tooltip');
+                document.getElementById('three-canvas').addEventListener('mousemove', onMouseMove);
+                document.getElementById('three-canvas').addEventListener('mouseleave', () => {
+                    tooltip.style.display = 'none';
+                });
+                
+                // 7. Redimensionnement
+                window.addEventListener('resize', onThreeResize);
+                // Gère aussi le redimensionnement pour le layout mobile
+                new ResizeObserver(onThreeResize).observe(canvasContainer);
+
+                // 8. Lancer l'animation
+                animate();
+            }
+
+            function animate() {
+                requestAnimationFrame(animate);
+                controls.update();
+                renderer.render(scene, camera);
+            }
+
+            function onThreeResize() {
+                const w = canvasContainer.clientWidth;
+                const h = canvasContainer.clientHeight;
+                if (h === 0) return; // Ne pas redimensionner si caché
+                
+                camera.aspect = w / h;
+                camera.updateProjectionMatrix();
+                renderer.setSize(w, h);
+            }
+            
+            function onMouseMove(event) {
+                // Calculer la position de la souris en coordonnées normalisées (-1 à +1)
+                const rect = renderer.domElement.getBoundingClientRect();
+                mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+                mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+
+                // Mettre à jour le raycaster
+                raycaster.setFromCamera(mouse, camera);
+                
+                // Vérifier les intersections
+                const intersects = raycaster.intersectObjects(interactiveObjects);
+
+                if (intersects.length > 0) {
+                    const intersectedObject = intersects[0].object;
+                    const label = intersectedObject.userData.label;
+                    if (label) {
+                        tooltip.style.display = 'block';
+                        tooltip.style.left = `${event.clientX - rect.left + 15}px`;
+                        tooltip.style.top = `${event.clientY - rect.top}px`;
+                        tooltip.textContent = label;
+                    }
+                } else {
+                    tooltip.style.display = 'none';
+                }
+            }
+            
+            // --- Logique de changement de scène 3D ---
+            function updateThreeScene(modelName) {
+                // Nettoyer la scène précédente
+                if (currentModel) {
+                    scene.remove(currentModel);
+                    interactiveObjects.length = 0; // Vider le tableau d'annotations
+                }
+                
+                // Gérer l'affichage du conteneur 3D (pour mobile)
+                if (modelName === 'none') {
+                    canvasContainer.classList.remove('active');
+                    return;
+                }
+                canvasContainer.classList.add('active');
+                
+                // S'assurer que la taille est correcte (pour mobile)
+                onThreeResize();
+
+                // Créer le nouveau modèle
+                switch (modelName) {
+                    case 'acide-gras':
+                        currentModel = buildFattyAcid();
+                        controls.target.set(0, 0, 0);
+                        camera.position.set(0, 0, 15);
+                        break;
+                    case 'triglyceride':
+                        currentModel = buildTriglyceride();
+                        controls.target.set(0, 1, 0);
+                        camera.position.set(0, 2, 18);
+                        break;
+                    case 'membrane':
+                        currentModel = buildMembrane();
+                        controls.target.set(0, 0, 0);
+                        camera.position.set(0, 0, 20);
+                        break;
+                }
+                scene.add(currentModel);
+            }
+
+            // --- Constructeurs de Modèles 3D ---
+
+            function buildFattyAcid() {
+                const group = new THREE.Group();
+                const headMat = new THREE.MeshStandardMaterial({ color: 0xe63946, roughness: 0.3 });
+                const tailMat = new THREE.MeshStandardMaterial({ color: 0xadb5bd, roughness: 0.8 });
+
+                // Tête (Acide Carboxylique)
+                const head = new THREE.Mesh(new THREE.SphereGeometry(1.5, 32, 32), headMat);
+                head.position.y = 6;
+                head.userData.label = "Tête Hydrophile (Acide -COOH)";
+                group.add(head);
+                interactiveObjects.push(head);
+
+                // Queue (Chaîne hydrocarbonée)
+                const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 12, 32), tailMat);
+                tail.userData.label = "Queue Hydrophobe (Chaîne Carbonée)";
+                group.add(tail);
+                interactiveObjects.push(tail);
+                
+                return group;
+            }
+
+            function buildTriglyceride() {
+                const group = new THREE.Group();
+                const glycerolMat = new THREE.MeshStandardMaterial({ color: 0x0077b6, roughness: 0.4 });
+                const tailMat = new THREE.MeshStandardMaterial({ color: 0xadb5bd, roughness: 0.8 });
+                const tailMatInsa = new THREE.MeshStandardMaterial({ color: 0x8d99ae, roughness: 0.8 });
+
+                // Base (Glycérol)
+                const glycerol = new THREE.Mesh(new THREE.BoxGeometry(2, 4, 1.5), glycerolMat);
+                glycerol.position.y = 2;
+                glycerol.userData.label = "Base Glycérol";
+                group.add(glycerol);
+                interactiveObjects.push(glycerol);
+
+                // Queue 1
+                const tail1 = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 10, 32), tailMat);
+                tail1.position.set(0, -3, 0);
+                tail1.rotation.x = 0.2;
+                tail1.userData.label = "Acide Gras 1 (Saturé)";
+                group.add(tail1);
+                
+                // Queue 2
+                const tail2 = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 10, 32), tailMatInsa);
+                tail2.position.set(-1.2, -2.5, 0);
+                tail2.rotation.z = -0.4;
+                tail2.rotation.x = 0.1;
+                tail2.userData.label = "Acide Gras 2 (Insaturé)";
+                group.add(tail2);
+
+                // Queue 3
+                const tail3 = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 10, 32), tailMat);
+                tail3.position.set(1.2, -2.5, 0);
+                tail3.rotation.z = 0.4;
+                tail3.rotation.x = -0.1;
+                tail3.userData.label = "Acide Gras 3 (Saturé)";
+                group.add(tail3);
+                
+                interactiveObjects.push(tail1, tail2, tail3);
+                return group;
+            }
+
+            function buildMembrane() {
+                const group = new THREE.Group();
+                const headMat = new THREE.MeshStandardMaterial({ color: 0xfca311, roughness: 0.3 });
+                const tailMat = new THREE.MeshStandardMaterial({ color: 0xadb5bd, roughness: 0.8 });
+                
+                const spacing = 3;
+                
+                // Fonction pour créer UN phospholipide
+                function createPhospholipid(x, z, invert = false) {
+                    const pl = new THREE.Group();
+                    const dir = invert ? -1 : 1;
+                    
+                    // Tête
+                    const head = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 32), headMat);
+                    head.position.y = 3 * dir;
+                    head.userData.label = "Tête Hydrophile (Phosphate)";
+                    pl.add(head);
+                    interactiveObjects.push(head);
+                    
+                    // Queue 1
+                    const tail1 = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 3, 32), tailMat);
+                    tail1.position.set(-0.5, 1 * dir, 0);
+                    tail1.userData.label = "Queue Hydrophobe (Acide Gras)";
+                    pl.add(tail1);
+                    
+                    // Queue 2 (avec coude)
+                    const tail2 = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 3, 32), tailMat);
+                    tail2.position.set(0.5, 1 * dir, 0);
+                    tail2.rotation.z = 0.5 * dir;
+                    tail2.userData.label = "Queue Hydrophobe (Acide Gras)";
+                    pl.add(tail2);
+                    
+                    interactiveObjects.push(tail1, tail2);
+                    
+                    pl.position.set(x, 0, z);
+                    return pl;
+                }
+
+                // Créer une grille 5x5
+                for(let x = -2; x <= 2; x++) {
+                    for(let z = -2; z <= 2; z++) {
+                        group.add(createPhospholipid(x * spacing, z * spacing, false)); // Couche du haut
+                        group.add(createPhospholipid(x * spacing, z * spacing, true));  // Couche du bas
+                    }
+                }
+                
+                return group;
+            }
+
+            // Démarrer la présentation
+            initPresentation();
+        });
+    </script>
+</body>
+</html>
